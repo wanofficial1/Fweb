@@ -1,12 +1,5 @@
 [
   {
-    "id": 1,
-    "title": "Contoh Video YouTube",
-    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    "category": "Tutorial",
-    "description": "Contoh video menggunakan link YouTube."
-  },
-  {
     "id": 2,
     "title": "Contoh Video MP4 Direct",
     "url": "https://www.w3schools.com/html/mov_bbb.mp4",
