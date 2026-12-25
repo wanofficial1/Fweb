@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Video - Auto Push GitHub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #30363d;
+    }
+    h1 { font-size: 1.3rem; color: #58a6ff; }
+    a.nav-btn {
+      background: #21262d;
+      color: #c9d1d9;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      border: 1px solid #30363d;
+    }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.82rem; color: #8b949e; margin-bottom: 5px; }
+    input, textarea {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #58a6ff; }
+    .btn {
+      background: #238636;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-blue { background: #1f6feb; }
+    .btn-red { background: #da3633; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-gray { background: #30363d; }
+    .status-bar {
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: #21262d;
+      color: #8b949e;
+      border: 1px solid #30363d;
+    }
+    .status-ok { color: #3fb950; border-color: #238636; background: #2386361a; }
+    .status-err { color: #f85149; border-color: #da3633; background: #da36331a; }
+    .video-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #21262d;
+    }
+    .video-item:last-child { border-bottom: none; }
+    .video-info h3 { font-size: 0.98rem; margin-bottom: 4px; color: #f0f6fc; }
+    .video-info p { font-size: 0.8rem; color: #8b949e; word-break: break-all; }
+    .badge {
+      display: inline-block;
+      background: #1f6feb33;
+      color: #58a6ff;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      margin-bottom: 4px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #238636;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 99;
+    }
+    details summary {
+      cursor: pointer;
+      color: #58a6ff;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Upload Video (Auto Push)</h1>
+      <a class="nav-btn" href="penampilan_video.html">Lihat Video &rarr;</a>
+    </header>
+
+    <div id="statusBar" class="status-bar">Memeriksa konfigurasi GitHub...</div>
+
+    <div class="card">
+      <details id="configDetails">
+        <summary>⚙️ Pengaturan Koneksi GitHub (Wajib Diisi Sekali)</summary>
+        <div style="margin-top: 12px;">
+          <div class="row">
+            <div class="form-group">
+              <label>Username GitHub</label>
+              <input type="text" id="ghOwner" placeholder="contoh: darmawan170" />
+            </div>
+            <div class="form-group">
+              <label>Nama Repository</label>
+              <input type="text" id="ghRepo" placeholder="contoh: ajimods-video" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="form-group">
+              <label>Branch</label>
+              <input type="text" id="ghBranch" value="main" />
+            </div>
+            <div class="form-group">
+              <label>Path File JSON</label>
+              <input type="text" id="ghPath" value="video.json" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>GitHub Personal Access Token (izin: repo)</label>
+            <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+          </div>
+          <button class="btn btn-blue" onclick="saveConfig()">Simpan & Muat Data dari GitHub</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <form id="videoForm">
+        <div class="form-group">
+          <label for="title">Judul Video</label>
+          <input type="text" id="title" placeholder="Contoh: Tutorial Terbaru" required />
+        </div>
+        <div class="form-group">
+          <label for="url">Link Video (YouTube / .mp4)</label>
+          <input type="url" id="url" placeholder="https://www.youtube.com/watch?v=... atau https://.../video.mp4" required />
+        </div>
+        <div class="form-group">
+          <label for="category">Kategori</label>
+          <input type="text" id="category" placeholder="Contoh: Tutorial, Hiburan, Musik" value="Umum" />
+        </div>
+        <div class="form-group">
+          <label for="description">Deskripsi (Opsional)</label>
+          <textarea id="description" rows="2" placeholder="Keterangan singkat video..."></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="btn">+ Tambah & Auto Push</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="font-size: 1rem;">Daftar Video di GitHub (<span id="count">0</span>)</h2>
+        <button class="btn btn-gray" style="padding:5px 10px; font-size:0.78rem;" onclick="fetchFromGitHub()">↻ Refresh</button>
+      </div>
+      <div id="videoList"><p style="color:#8b949e; font-size:0.85rem;">Belum ada data.</p></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CONFIG_KEY = 'gh_video_config';
+    let config = null;
+    let videos = [];
+    let currentSha = null;
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.background = isError ? '#da3633' : '#238636';
+      t.style.display = 'block';
+      setTimeout(() => (t.style.display = 'none'), 2800);
+    }
+
+    function setStatus(msg, type = '') {
+      const bar = document.getElementById('statusBar');
+      bar.textContent = msg;
+      bar.className = 'status-bar ' + (type ? 'status-' + type : '');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      bytes.forEach((b) => (binary += String.fromCharCode(b)));
+      return btoa(binary);
+    }
+
+    function base64ToUtf8(b64) {
+      const binary = atob(b64.replace(/\s/g, ''));
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function loadConfig() {
+      const saved = localStorage.getItem(CONFIG_KEY);
+      if (saved) {
+        try {
+          config = JSON.parse(saved);
+          document.getElementById('ghOwner').value = config.owner || '';
+          document.getElementById('ghRepo').value = config.repo || '';
+          document.getElementById('ghBranch').value = config.branch || 'main';
+          document.getElementById('ghPath').value = config.path || 'video.json';
+          document.getElementById('ghToken').value = config.token || '';
+          fetchFromGitHub();
+          return;
+        } catch (e) {}
+      }
+      document.getElementById('configDetails').open = true;
+      setStatus('Silakan isi pengaturan koneksi GitHub terlebih dahulu.', '');
+    }
+
+    function saveConfig() {
+      const owner = document.getElementById('ghOwner').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const branch = document.getElementById('ghBranch').value.trim() || 'main';
+      const path = document.getElementById('ghPath').value.trim() || 'video.json';
+      const token = document.getElementById('ghToken').value.trim();
+
+      if (!owner || !repo || !token) {
+        showToast('Owner, Repo, dan Token wajib diisi!', true);
+        return;
+      }
+
+      config = { owner, repo, branch, path, token };
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      document.getElementById('configDetails').open = false;
+      fetchFromGitHub();
+    }
+
+    function getApiUrl() {
+      return `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${config.path}`;
+    }
+
+    async function fetchFromGitHub() {
+      if (!config) return;
+      setStatus('Mengambil data terbaru dari GitHub...', '');
+      try {
+        const res = await fetch(`${getApiUrl()}?ref=${encodeURIComponent(config.branch)}&t=${Date.now()}`, {
+          headers: {
+            Authorization: `token ${config.token}`,
+            Accept: 'application/vnd.github.v3+json'
+          }
+        });
+
+        if (res.status === 404) {
+          currentSha = null;
+          videos = [];
+          renderList();
+          setStatus(`File ${config.path} belum ada di repo. Akan dibuat otomatis saat upload pertama.`, 'ok');
+          return;
+        }
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}: Cek repo/branch/token`);
+
+        const data = await res.json();
+        currentSha = data.sha;
+        const decoded = base64ToUtf8(data.content);
+        videos = decoded.trim() ? JSON.parse(decoded) : [];
+        renderList();
+        setStatus(`Terhubung ke ${config.owner}/${config.repo} (${config.path})`, 'ok');
+      } catch (err) {
+        setStatus('Gagal terhubung: ' + err.message, 'err');
+        showToast('Gagal mengambil data GitHub', true);
+      }
+    }
+
+    async function pushToGitHub(commitMessage) {
+      if (!config) {
+        showToast('Atur koneksi GitHub dulu!', true);
+        return false;
+      }
+
+      setStatus('Mendorong perubahan ke GitHub...', '');
+      const contentBase64 = utf8ToBase64(JSON.stringify(videos, null, 2));
+      const payload = {
+        message: commitMessage,
+        content: contentBase64,
+        branch: config.branch
+      };
+      if (currentSha) payload.sha = currentSha;
+
+      try {
+        const res = await fetch(getApiUrl(), {
+          method: 'PUT',
+          headers: {
+            Authorization: `token ${config.token}`,
+            Accept: 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        currentSha = result.content.sha;
+        setStatus(`Berhasil auto-push ke ${config.path}!`, 'ok');
+        showToast('Berhasil di-push ke GitHub!');
+        return true;
+      } catch (err) {
+        setStatus('Gagal push: ' + err.message, 'err');
+        showToast('Gagal push: ' + err.message, true);
+        return false;
+      }
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('videoList');
+      document.getElementById('count').textContent = videos.length;
+      if (!videos.length) {
+        listEl.innerHTML = '<p style="color:#8b949e; font-size:0.85rem;">Belum ada video.</p>';
+        return;
+      }
+      listEl.innerHTML = videos
+        .map(
+          (v, idx) => `
+        <div class="video-item">
+          <div class="video-info">
+            <span class="badge">${escapeHtml(v.category || 'Umum')}</span>
+            <h3>${escapeHtml(v.title)}</h3>
+            <p>${escapeHtml(v.url)}</p>
+            ${v.description ? `<p style="margin-top:4px; color:#c9d1d9;">${escapeHtml(v.description)}</p>` : ''}
+          </div>
+          <button class="btn btn-red" onclick="deleteVideo(${idx})">Hapus</button>
+        </div>`
+        )
+        .join('');
+    }
+
+    document.getElementById('videoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const title = document.getElementById('title').value.trim();
+      const url = document.getElementById('url').value.trim();
+      const category = document.getElementById('category').value.trim() || 'Umum';
+      const description = document.getElementById('description').value.trim();
+
+      const newVideo = { id: Date.now(), title, url, category, description };
+      videos.unshift(newVideo);
+
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+      const ok = await pushToGitHub(`Tambah video: ${title}`);
+      btn.disabled = false;
+      btn.textContent = '+ Tambah & Auto Push';
+
+      if (ok) {
+        renderList();
+        e.target.reset();
+      } else {
+        videos.shift();
+      }
+    });
+
+    async function deleteVideo(index) {
+      const target = videos[index];
+      if (!confirm(`Hapus "${target.title}" dan push ke GitHub?`)) return;
+
+      const backup = [...videos];
+      videos.splice(index, 1);
+      const ok = await pushToGitHub(`Hapus video: ${target.title}`);
+      if (ok) {
+        renderList();
+      } else {
+        videos = backup;
+      }
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>

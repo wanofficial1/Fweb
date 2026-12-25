@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penampilan Video</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #30363d;
+    }
+    h1 { font-size: 1.35rem; color: #58a6ff; }
+    a.nav-btn {
+      background: #238636;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .search-box {
+      width: 100%;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+    .search-box:focus { outline: none; border-color: #58a6ff; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    .player-wrap iframe,
+    .player-wrap video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .card-body { padding: 14px; }
+    .badge {
+      display: inline-block;
+      background: #1f6feb33;
+      color: #58a6ff;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      margin-bottom: 6px;
+    }
+    .card-body h3 { font-size: 1rem; color: #f0f6fc; margin-bottom: 6px; }
+    .card-body p { font-size: 0.85rem; color: #8b949e; line-height: 1.4; }
+    .empty { text-align: center; color: #8b949e; padding: 40px 0; grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Daftar Video</h1>
+      <a class="nav-btn" href="upload_video.html">+ Upload Video</a>
+    </header>
+
+    <input type="text" id="search" class="search-box" placeholder="Cari judul atau kategori video..." />
+
+    <div class="grid" id="videoGrid">
+      <div class="empty">Memuat video...</div>
+    </div>
+  </div>
+
+  <script>
+    let allVideos = [];
+
+    function getYouTubeEmbed(url) {
+      const reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+      const match = url.match(reg);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function buildPlayer(url) {
+      const yt = getYouTubeEmbed(url);
+      if (yt) {
+        return `<iframe src="${yt}" allowfullscreen loading="lazy"></iframe>`;
+      }
+      return `<video controls preload="metadata" src="${escapeHtml(url)}"></video>`;
+    }
+
+    function render(list) {
+      const grid = document.getElementById('videoGrid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="empty">Video tidak ditemukan.</div>';
+        return;
+      }
+      grid.innerHTML = list
+        .map(
+          (v) => `
+        <div class="card">
+          <div class="player-wrap">
+            ${buildPlayer(v.url)}
+          </div>
+          <div class="card-body">
+            <span class="badge">${escapeHtml(v.category || 'Umum')}</span>
+            <h3>${escapeHtml(v.title)}</h3>
+            ${v.description ? `<p>${escapeHtml(v.description)}</p>` : ''}
+          </div>
+        </div>`
+        )
+        .join('');
+    }
+
+    document.getElementById('search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = allVideos.filter(
+        (v) =>
+          (v.title || '').toLowerCase().includes(q) ||
+          (v.category || '').toLowerCase().includes(q)
+      );
+      render(filtered);
+    });
+
+    async function loadVideos() {
+      try {
+        const res = await fetch('video.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Tidak dapat membaca video.json');
+        allVideos = await res.json();
+        render(allVideos);
+      } catch (err) {
+        const local = localStorage.getItem('custom_video_list');
+        if (local) {
+          allVideos = JSON.parse(local);
+          render(allVideos);
+        } else {
+          document.getElementById('videoGrid').innerHTML =
+            '<div class="empty">Gagal memuat <code>video.json</code>. Pastikan dibuka lewat server/hosting (misalnya GitHub Pages).</div>';
+        }
+      }
+    }
+
+    loadVideos();
+  </script>
+</body>
+</html>
